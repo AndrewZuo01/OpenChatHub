@@ -1,8 +1,8 @@
 import "./style.css";
-export const metadata = { title: "OpenChatHub · 对话研习室" };
+export const metadata = { title: "OpenChatHub · Prompt Library" };
 export default function Layout({ children }) {
   return (
-    <html lang="zh-CN">
+    <html lang="en-US">
       <body>{children}</body>
     </html>
   );

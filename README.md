@@ -1,32 +1,64 @@
 # OpenChatHub
 
-用 Next.js 和 SQLite 自建个人 Prompt 作品站。每个站点由一位创作者独立运营，读者可免费阅读、订阅会员或单篇买断。站点在 /feed 输出 JSON Feed 1.1，可用外部阅读器关注。没有中心账号、企业空间或托管分账。
+Publish a collection of AI conversations on your own domain. Readers can follow a discussion turn by turn, switch to **Prompts only**, and remix a prompt in the editor before exporting it. Each installation serves one creator and their readers.
 
-## 运行
+[Browse the application source](https://github.com/AndrewZuo01/OpenChatHub/tree/codex/creator-hub)
 
-使用 Node.js 22.19+ 或 24 和持久磁盘。复制 .env.example 为 .env.local，填写独立的 ADMIN_PASSWORD。SITE_URL 必须与浏览器访问的源一致，不带尾部斜线。
+## Run locally
 
-    npm ci
-    npm run build
-    npm start
+Use Node.js 22.19 or 24, npm, and a persistent disk for SQLite.
 
-打开 http://localhost:3000，选择「登录 / 注册 → 创作者登录」。写入或导入对话，删除私人信息，选定价格并确认发布。读者使用单独注册的账号。EXAMPLES=off 可关闭演示内容，正式部署前请关闭。备份 data 目录并在站点前配置 HTTPS 和登录限速。单机单进程部署，暂不支持多节点和账号找回。
+```sh
+git clone --branch codex/creator-hub https://github.com/AndrewZuo01/OpenChatHub.git
+cd OpenChatHub
+npm ci
+cp .env.example .env.local
+```
 
-## 数据
+Set a unique `ADMIN_PASSWORD` and your display name in `CREATOR`. Set `SITE_URL` to the exact browser origin without a trailing slash. The default is http://localhost:3000.
 
-- ChatGPT 数据导出 ZIP 或 conversations.json，沿 current_node 读取当前文字分支。
-- Claude 导出 ZIP 或 conversations.json，按 chat_messages 顺序读取文字。
-- Google Takeout 选择 Gemini Apps 活动，使用 MyActivity.json 或 MyActivity.html。活动按条展示，HTML 只取提问首段。也支持 AI Studio chunkedPrompt 和 contents JSON。
-- 浏览器解析，单文件上限 100 MB。选择一篇后可编辑或删除消息。仅发布时上传选中内容。支持导出 Markdown 和本站 JSON，后者可再次导入。第三方平台不保证能回写历史记录。附件、非活动分支和工具状态不迁移。不同版本请先核对预览。
+```sh
+npm run build
+npm start
+```
 
-## 支付验证
+Open the site and select **Sign in or sign up → Creator sign-in**. Choose **New prompt** or **Import**. Review each message, remove personal information, and choose free access, a monthly membership, or a one-time price. Titles and categories are public. Readers can create their own accounts.
 
-按美元分设置 MONTHLY_CENTS。测试环境使用 Stripe 测试密钥和 PayPal Sandbox 客户端配置，PayPal 月订阅需提供同价、单一月周期、无开通费的计划 ID。没有配置时结算按钮停用。Stripe Checkout 和 PayPal 订单返回后由服务器查询交易，PayPal 买断在返回时捕获。读取时重新向供应商确认权限，查询失败暂锁。使用专门的测试账号检查付款、刷新、取消、退款和失败恢复。Stripe 订阅通过商户后台管理，PayPal 可在自动付款中取消。
+## Languages
 
-当前是开发预览。尚未完成支付沙箱联调、Webhook 对账、自助账单管理、订阅退款及争议处理。关闭 PayPal 买断返回页可能导致未捕获，商户需核对订单。正式收款前需补足这些流程。不要混用测试和正式数据库。
+The interface starts in US English. Choose English (US), 简体中文, Español, or Français near the bottom of the sidebar. Your browser remembers your choice. Built-in examples change languages. Imported and published conversations keep their original wording.
 
-## 测试
+Follow the site in a JSON Feed 1.1 reader at `/feed`. For localized examples, use `/feed?lang=zh-CN`, `/feed?lang=es`, or `/feed?lang=fr`. Paid entries expose metadata only.
 
-npm test 使用合成样本验证三个来源和 JSON 往返。浏览器冒烟测试要求已安装 Chrome，使用隔离的本地测试数据和下列临时测试配置，在另一个终端执行 node test/browser.js。
+## Import and export
 
-    SITE_URL=http://localhost:3179 DATA_DIR=data/qa ADMIN_PASSWORD=local-test-only npm start -- -H 127.0.0.1 -p 3179
+| Source | Supported input |
+| --- | --- |
+| ChatGPT | Export ZIP or conversations.json, active branch only |
+| Claude | Export ZIP or conversations.json in chat_messages order |
+| Gemini | Google Takeout activity JSON or HTML, or AI Studio JSON with contents or chunkedPrompt |
+| OpenChatHub | JSON exported from the reader or editor |
+
+The browser parses files up to 100 MB each. Only the text you publish goes to the server. Takeout activity may contain prompts alone. HTML imports use the first segment of each activity. Attachments, inactive branches, and tool state are omitted. Check the preview before publishing.
+
+Export Markdown for notes or OpenChatHub JSON to reimport on another instance. Third-party services may not support restoring conversations.
+
+## Payments and hosting
+
+Prices are in US dollars. Set MONTHLY_CENTS to 500 for a $5 monthly plan. Use Stripe test keys and PayPal sandbox credentials. For PayPal subscriptions, provide a matching monthly plan ID with a single billing cycle and no setup fee. Unconfigured payment methods stay disabled.
+
+The server checks payment status with the provider on access. PayPal purchases require the buyer to return from checkout for capture. Provider errors can temporarily lock content. Manage Stripe subscriptions in the merchant dashboard and PayPal subscriptions through automatic payments.
+
+This is a development preview. Before accepting live payments, test both providers in their sandboxes and complete webhook reconciliation, self-service billing, refund handling, and dispute handling. Use separate databases for testing and production.
+
+Run a single process, back up the data directory, and configure HTTPS and login rate limits. Set EXAMPLES=off to remove sample posts. Account recovery and multi-node hosting are not available yet.
+
+## Verification
+
+Run `npm test` for importer and round-trip checks. For the browser smoke test, install Chrome, build the app, then run the following isolated test server locally.
+
+```sh
+SITE_URL=http://localhost:3179 DATA_DIR=data/qa ADMIN_PASSWORD=local-test-only npm start -- -H 127.0.0.1 -p 3179
+```
+
+In a second terminal run `node test/browser.js`.

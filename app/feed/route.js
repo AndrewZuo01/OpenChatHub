@@ -1,13 +1,22 @@
 import { list, author, view } from "../../lib/store.mjs";
 export const dynamic = "force-dynamic";
-export function GET() {
+export function GET(request) {
+  const lang = new URL(request.url).searchParams.get("lang");
+  const code = ["zh-CN", "fr", "es"].includes(lang) ? lang : "en-US";
+  const label = {
+    "zh-CN": "付费内容",
+    fr: "Contenu payant",
+    es: "Contenido de pago",
+    "en-US": "Paid content",
+  }[code];
   let base = process.env.SITE_URL || "http://localhost:3000";
   return Response.json({
     version: "https://jsonfeed.org/version/1.1",
     title: author,
     home_page_url: base,
-    feed_url: base + "/feed",
-    items: list()
+    feed_url: base + "/feed?lang=" + code,
+    language: code,
+    items: list(code)
       .filter((p) => !p.hidden)
       .map((p) => ({
         id: base + "/?post=" + p.id,
@@ -16,7 +25,7 @@ export function GET() {
         content_text:
           p.mode === "free"
             ? p.messages.map((m) => m.text).join("\n\n")
-            : "付费内容",
+            : label,
         _openchathub: view(p, false),
       })),
   });

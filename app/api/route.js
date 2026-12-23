@@ -10,7 +10,7 @@ const reply = (o, status = 200) =>
 const fail = (error) => reply({ error }, 400);
 export async function POST(req) {
   if (req.headers.get("origin") !== base)
-    return fail("请使用站点配置的地址打开页面");
+    return fail("Open the configured site URL.");
   let jar = await cookies(),
     sid = jar.get("hub")?.value || "",
     name = query(
@@ -20,17 +20,17 @@ export async function POST(req) {
     )[0]?.name;
   let owner = name === "@owner";
   try {
-    let { action, username, password, post, provider, check } =
+    let { locale, action, username, password, post, provider, check } =
       await req.json();
     if (action === "login" || action === "register" || action === "owner") {
       if (typeof password !== "string" || !password || password.length > 256)
-        return fail("请输入密码");
+        return fail("Enter your password.");
       if (action === "owner") {
         if (
           !process.env.ADMIN_PASSWORD ||
           process.env.ADMIN_PASSWORD !== password
         )
-          return fail("请检查站长密码和环境配置");
+          return fail("Check the creator password and site settings.");
         name = "@owner";
       } else {
         if (
@@ -39,11 +39,11 @@ export async function POST(req) {
           password.length < 10
         )
           return fail(
-            "用户名用 3–36 位英文、数字、下划线或短横线，密码至少 10 位",
+            "Use 3–36 letters (A–Z), digits, underscores or hyphens for your username and at least 10 characters for your password.",
           );
         let user = query("SELECT * FROM users WHERE name=?", username)[0];
         if (action === "register") {
-          if (user) return fail("用户名已被使用");
+          if (user) return fail("Username taken.");
           let salt = randomBytes(16).toString("hex");
           run(
             "INSERT INTO users VALUES (?,?)",
@@ -51,7 +51,7 @@ export async function POST(req) {
             salt + ":" + scryptSync(password, salt, 64).toString("hex"),
           );
         } else {
-          if (!user) return fail("用户名或密码错误");
+          if (!user) return fail("Incorrect username or password.");
           let [salt, key] = user.pass.split(":");
           if (
             !timingSafeEqual(
@@ -59,7 +59,7 @@ export async function POST(req) {
               Buffer.from(key, "hex"),
             )
           )
-            return fail("用户名或密码错误");
+            return fail("Incorrect username or password.");
         }
         name = username;
       }
@@ -102,7 +102,9 @@ export async function POST(req) {
         ) ||
         JSON.stringify(messages).length > 2000000
       )
-        return fail("请检查标题、正文、价格和篇幅（最多 200 万字符）");
+        return fail(
+          "Check the title, text and price. Limit messages to 2 million characters.",
+        );
       let id = crypto.randomUUID();
       run(
         "INSERT INTO posts VALUES (?,?)",
@@ -128,14 +130,14 @@ export async function POST(req) {
     }
     if (action === "list" || action === "buy") {
       let access = await rights(name, check);
-      let posts = list()
+      let posts = list(locale)
         .filter((p) => !p.hidden || access.has(p.id))
         .map((p) =>
           view(p, owner || access.has(p.mode === "monthly" ? "*" : p.id)),
         );
       if (action === "buy") {
         let p = posts.find((v) => v.id === post.id);
-        if (!name || !p?.locked) return fail("请先登录并刷新");
+        if (!name || !p?.locked) return fail("Sign in and refresh.");
         return reply({ url: await checkout(name, p, provider) });
       }
       return reply({
@@ -150,8 +152,8 @@ export async function POST(req) {
         live: process.env.PAYMENT_MODE === "live",
       });
     }
-    return fail("没有权限");
+    return fail("Access denied.");
   } catch {
-    return fail("请求未完成，请检查内容或支付服务配置");
+    return fail("Request failed. Check the content or payment settings.");
   }
 }
