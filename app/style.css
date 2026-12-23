@@ -604,3 +604,17 @@ aside > .row button {
   background: white;
   color: #222;
 }
+
+.welcome {
+  padding: 32px 22px;
+  max-height: none;
+}
+.welcome button {
+  margin: 16px auto 0;
+}
+.welcome .file {
+  margin: 22px 0 8px;
+}
+.welcome h1 {
+  font-size: 25px;
+}

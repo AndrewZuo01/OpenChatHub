@@ -134,5 +134,9 @@
   "Access": "阅读权限",
   "Free preview": "免费试读",
   "Prompts visible to everyone": "公开提问数",
-  "Unlock all": "全部免费"
+  "Unlock all": "全部免费",
+  "Publish your first chat": "发布第一篇对话",
+  "Welcome to your new site": "欢迎来到你的新站点",
+  "Drop an export here or paste a prompt. Review every message before publishing.": "把导出文件拖到这里，或点击「写 Prompt」粘贴提问。发布前请逐条检查。",
+  "No public chats yet. Site owners can sign in with the creator password chosen during setup.": "这里还没有公开内容。如果你是站长，请用建站时设置的创作者密码登录。"
 }

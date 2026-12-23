@@ -134,5 +134,9 @@
   "Access": "Access",
   "Free preview": "Free preview",
   "Prompts visible to everyone": "Prompts visible to everyone",
-  "Unlock all": "Unlock all"
+  "Unlock all": "Unlock all",
+  "Publish your first chat": "Publish your first chat",
+  "Welcome to your new site": "Welcome to your new site",
+  "Drop an export here or paste a prompt. Review every message before publishing.": "Drop an export here or paste a prompt. Review every message before publishing.",
+  "No public chats yet. Site owners can sign in with the creator password chosen during setup.": "No public chats yet. Site owners can sign in with the creator password chosen during setup."
 }

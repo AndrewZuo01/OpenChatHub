@@ -9,7 +9,10 @@ export function GET(request) {
     es: "Contenido de pago",
     "en-US": "Paid content",
   }[code];
-  let base = process.env.SITE_URL || "http://localhost:3000";
+  let base =
+    process.env.SITE_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    "http://localhost:3000";
   return Response.json({
     version: "https://jsonfeed.org/version/1.1",
     title: author,

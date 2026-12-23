@@ -134,5 +134,9 @@
   "Access": "Acceso",
   "Free preview": "Vista previa gratis",
   "Prompts visible to everyone": "Preguntas públicas",
-  "Unlock all": "Desbloquear todo"
+  "Unlock all": "Desbloquear todo",
+  "Publish your first chat": "Publica tu primer chat",
+  "Welcome to your new site": "Te damos la bienvenida",
+  "Drop an export here or paste a prompt. Review every message before publishing.": "Arrastra un archivo o pega una pregunta en el editor. Revisa los mensajes antes de publicar.",
+  "No public chats yet. Site owners can sign in with the creator password chosen during setup.": "Aún no hay publicaciones. Si este sitio es tuyo, entra con la contraseña de creador que elegiste al configurarlo."
 }

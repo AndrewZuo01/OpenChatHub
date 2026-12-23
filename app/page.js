@@ -491,7 +491,64 @@ export default function Hub() {
                 )}
               </>
             ) : loaded ? (
-              <h2>{tr("Write your first prompt")}</h2>
+              <section className="welcome">
+                <div className="eyebrow">OpenChatHub</div>
+                <h1>
+                  {tr(
+                    site.owner
+                      ? "Publish your first chat"
+                      : "Welcome to your new site",
+                  )}
+                </h1>
+                <p>
+                  {tr(
+                    site.owner
+                      ? "Drop an export here or paste a prompt. Review every message before publishing."
+                      : "No public chats yet. Site owners can sign in with the creator password chosen during setup.",
+                  )}
+                </p>
+                {site.owner ? (
+                  <>
+                    <label
+                      className="file"
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        read(e.dataTransfer.files);
+                      }}
+                    >
+                      <Upload />
+                      {tr("Choose files or drop them here")}
+                      <input
+                        hidden
+                        type="file"
+                        multiple
+                        accept=".zip,.html,.json"
+                        onChange={(e) => read(e.target.files)}
+                      />
+                    </label>
+                    <small>ChatGPT · Claude · Gemini</small>
+                    <button
+                      className="dark"
+                      onClick={() => {
+                        E(fresh());
+                        open("edit");
+                      }}
+                    >
+                      <SquarePen />
+                      {tr("New prompt")}
+                    </button>
+                    <button onClick={() => open("Import chats")}>
+                      {tr("Import chats")}
+                    </button>
+                  </>
+                ) : (
+                  <button className="dark" onClick={() => open("owner")}>
+                    {tr("Creator sign-in")}
+                    <ArrowUpRight />
+                  </button>
+                )}
+              </section>
             ) : (
               <p>{tr("Loading chats\u2026")}</p>
             )}
