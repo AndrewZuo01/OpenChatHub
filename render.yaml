@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: openchathub
+    runtime: node
+    plan: starter
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && DATA_DIR=data npm run build
+    startCommand: npm start -- -H 0.0.0.0 -p $PORT
+    healthCheckPath: /health
+    disk:
+      name: hub-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22.19.0"
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CREATOR
+        sync: false
+      - key: EXAMPLES
+        value: "off"
+      - key: PAYMENT_MODE
+        value: test

@@ -501,3 +501,120 @@ form button {
     gap: 2px;
   }
 }
+
+.language {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  align-items: center;
+}
+.language select {
+  flex: 1;
+  cursor: pointer;
+}
+aside > .row button {
+  padding: 10px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.by .switch button:first-child {
+  padding-left: 10px;
+}
+.dialog > .row {
+  flex-wrap: wrap;
+}
+.dialog button,
+.line {
+  overflow-wrap: anywhere;
+}
+.dialog .row input {
+  flex: 1;
+  min-width: 85px;
+}
+.dialog select {
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .by {
+    row-gap: 12px;
+  }
+  .switch {
+    margin-left: 0;
+  }
+  .bar {
+    flex-wrap: wrap;
+  }
+  .dialog {
+    width: 100%;
+  }
+  header.row {
+    gap: 3px;
+    padding: 0 6px;
+  }
+  header button,
+  header .border {
+    padding: 8px;
+  }
+  .dialog .line {
+    flex-wrap: wrap;
+  }
+  .dialog .line small {
+    flex-basis: 100%;
+  }
+}
+
+.helper,
+.pricing,
+.premium,
+.tools {
+  padding: 10px;
+  border-radius: 12px;
+  background: #edf7f2;
+  margin: 10px 0;
+  color: #115940;
+}
+.helper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.pricing select {
+  flex: 1;
+  background: white;
+}
+.premium,
+.premium .tools {
+  background: #fff6e7;
+  color: #784800;
+}
+.tools button {
+  background: white;
+  border: 1px solid #ddd;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.tools {
+  flex-wrap: wrap;
+}
+.dialog:has(.pricing) {
+  width: min(650px, 100%);
+}
+.dialog textarea {
+  background: white;
+  color: #222;
+}
+
+.welcome {
+  padding: 32px 22px;
+  max-height: none;
+}
+.welcome button {
+  margin: 16px auto 0;
+}
+.welcome .file {
+  margin: 22px 0 8px;
+}
+.welcome h1 {
+  font-size: 25px;
+}

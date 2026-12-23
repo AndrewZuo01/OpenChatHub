@@ -50,3 +50,13 @@ test("Gemini history and AI Studio", () => {
     "yes",
   );
 });
+
+import { preview } from "../lib/turns.mjs";
+test("a preview never includes the locked turn or an invalid boundary", () => {
+  const messages = ["user", "assistant", "assistant", "user", "assistant"].map(
+    (role, i) => ({ role, text: String(i) }),
+  );
+  assert.deepEqual(preview(messages, 1), messages.slice(0, 3));
+  for (const index of [0, -1, 2, 99, 0.5])
+    assert.deepEqual(preview(messages, index), []);
+});

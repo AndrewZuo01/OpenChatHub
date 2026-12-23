@@ -1,0 +1,21 @@
+services:
+  hub:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      DATA_DIR: /app/data
+    ports:
+      - "127.0.0.1:${HUB_PORT:-3000}:3000"
+    volumes:
+      - hub_data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/feed').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+volumes:
+  hub_data:

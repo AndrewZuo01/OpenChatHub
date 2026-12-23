@@ -4,6 +4,22 @@
 
 ## English
 
+### Launch your website without a terminal
+
+**Before you start** · You need a Render account and a payment method. This template uses a paid Starter service and a 1 GB persistent disk. Check the [current prices](https://render.com/pricing) before confirming. The included HTTPS address works without buying a domain.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AndrewZuo01/OpenChatHub)
+
+1. Click **Deploy to Render** above. Sign in or create a Render account. If prompted, connect GitHub. If the button does not open the form, choose **New → Blueprint** in the [dashboard](https://dashboard.render.com), select the public repository `https://github.com/AndrewZuo01/OpenChatHub`, branch **main**, file **render.yaml**. If Render requires a repository you own, click **Fork → Create fork** on GitHub first, then select your copy.
+2. Name the Blueprint. Enter your public display name in **CREATOR** and a unique private password in **ADMIN_PASSWORD**. Save it in your password manager. Leave the other settings alone. Review charges and choose **Deploy Blueprint** or **Apply**.
+3. Wait for **Live**, open the service and click its **.onrender.com** address. Bookmark this address. Choose **Creator sign-in** and enter the password from step 2. You can publish without a payment provider.
+4. Try **New prompt**, add a title and paste one question. Or drag a ChatGPT or Claude export ZIP, Gemini Takeout activity file or an [extension export](#export-an-open-chat) into the welcome box. Select a conversation if asked. Remove private information, choose **Free and public** and click **Publish**. Use **Share → Copy link** and open it in a private window to check the reader view.
+5. **Optional domain.** If you own example.com, start with a new address such as learn.example.com. In your Render service choose **Settings → Custom Domains → Add Custom Domain** and enter your actual address without https://. In your domain provider’s DNS settings add **CNAME**, name **learn**, target the hostname shown by Render, such as your-site.onrender.com, without https:// or a path. Keep TTL on Auto. Do not replace existing website or email records.
+6. Return to Render and click **Verify**. Wait for DNS verification and HTTPS to finish. Then go to **Environment → Add Environment Variable**. Set **SITE_URL** to the full new address, for example `https://learn.example.com`, without a trailing slash. Save and redeploy. Sign in again on the new domain and copy a fresh link. Always use that address afterward.
+7. If the new address fails, remove SITE_URL and redeploy to use the original address. Check [Render’s DNS instructions](https://render.com/docs/custom-domains) for root domains. To change a forgotten password, replace ADMIN_PASSWORD under Environment and redeploy. Keep your disk when updating. Export important chats as JSON before deleting a service. Billing continues while paid resources remain active.
+
+Start with free posts. Payment integrations still require sandbox testing before taking real payments.
+
 ### Quick deployment
 
 Install Git, Docker with Compose v2.20+ and OpenSSL. Run these commands in a macOS or Linux terminal or Windows WSL.
@@ -104,6 +120,18 @@ In a second terminal run `node test/browser.js`.
 
 ## Français
 
+### Créer un site sans terminal
+
+Le service Starter et le disque persistant de 1 Go sont payants. Vérifiez les [tarifs](https://render.com/pricing). Une adresse HTTPS est incluse.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AndrewZuo01/OpenChatHub)
+
+1. Cliquez sur **Deploy to Render** et créez un compte. Si nécessaire, dans le [tableau de bord](https://dashboard.render.com), choisissez **New → Blueprint**, dépôt public `https://github.com/AndrewZuo01/OpenChatHub`, branche main, fichier render.yaml. Si votre propre dépôt est requis, utilisez **Fork → Create fork** sur GitHub puis sélectionnez la copie.
+2. Nommez le projet. Saisissez votre nom public dans CREATOR et un mot de passe privé dans ADMIN_PASSWORD. Conservez-le. Vérifiez le montant puis cliquez sur **Deploy Blueprint** ou **Apply**.
+3. Quand le service indique **Live**, ouvrez son adresse .onrender.com. Choisissez Français puis **Connexion créateur**. Déposez un ZIP ChatGPT ou Claude, un fichier Gemini Takeout ou un JSON de l’extension. Vérifiez les données, choisissez **Gratuit et public**, publiez et ouvrez le lien partagé en navigation privée.
+4. Pour une adresse personnelle, saisissez votre sous-domaine dans **Settings → Custom Domains → Add Custom Domain**. Pour learn.example.com, créez chez votre fournisseur DNS un CNAME nommé learn vers le nom .onrender.com indiqué, sans https://. Cliquez sur **Verify** et attendez le certificat HTTPS.
+5. Dans **Environment**, ajoutez SITE_URL avec l’adresse complète, par exemple `https://learn.example.com`, sans barre finale. Enregistrez, redéployez et reconnectez-vous sur le nouveau domaine. Supprimez SITE_URL et redéployez pour revenir à l’adresse initiale.
+
 ### Déploiement rapide
 
 Installez Git, Docker avec Compose v2.20+ et OpenSSL. Dans un terminal macOS, Linux ou WSL, exécutez ces commandes.
@@ -142,6 +170,18 @@ OpenChatHub permet de publier des conversations sur votre propre site. Les lecte
 
 ## Español
 
+### Publica tu sitio sin terminal
+
+El servicio Starter y el disco persistente de 1 GB son de pago. Revisa las [tarifas](https://render.com/pricing). Se incluye una dirección HTTPS.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AndrewZuo01/OpenChatHub)
+
+1. Pulsa **Deploy to Render** y crea una cuenta. Si hace falta, en el [panel](https://dashboard.render.com) elige **New → Blueprint**, repositorio público `https://github.com/AndrewZuo01/OpenChatHub`, rama main y archivo render.yaml. Si necesitas un repositorio propio, usa **Fork → Create fork** en GitHub y elige la copia.
+2. Ponle nombre al proyecto. Escribe tu nombre público en CREATOR y una contraseña privada en ADMIN_PASSWORD. Guárdala. Revisa el precio y pulsa **Deploy Blueprint** o **Apply**.
+3. Cuando aparezca **Live**, abre la dirección .onrender.com. Elige Español y **Acceso de creador**. Arrastra un ZIP de ChatGPT o Claude, una actividad de Gemini Takeout o un JSON de la extensión. Revisa los datos, elige **Gratis y público**, publica y abre el enlace compartido en una ventana privada.
+4. Para usar tu dominio, escribe tu subdominio en **Settings → Custom Domains → Add Custom Domain**. Para learn.example.com, crea en tu proveedor DNS un CNAME llamado learn con destino al nombre .onrender.com que indica Render, sin https://. Pulsa **Verify** y espera el certificado HTTPS.
+5. En **Environment**, añade SITE_URL con la dirección completa, por ejemplo `https://learn.example.com`, sin barra final. Guarda, vuelve a desplegar e inicia sesión en el dominio nuevo. Elimina SITE_URL y vuelve a desplegar para recuperar la dirección original.
+
 ### Despliegue rápido
 
 Instala Git, Docker con Compose v2.20+ y OpenSSL. Ejecuta estos comandos en macOS, Linux o WSL.
@@ -179,6 +219,21 @@ OpenChatHub permite publicar conversaciones en tu propio sitio. Los lectores pue
 **Pagos.** Los precios se expresan en dólares estadounidenses. `MONTHLY_CENTS=500` equivale a 5 dólares al mes. Prueba Stripe y PayPal en sus entornos de prueba con un plan mensual de PayPal del mismo precio. Antes de aceptar pagos reales, completa la gestión de reembolsos, disputas y notificaciones de pago. Haz copias de seguridad del directorio data y desactiva los ejemplos con `EXAMPLES=off`.
 
 ## 简体中文
+
+### 零基础建站，全程用浏览器
+
+**先看费用。** 需要 Render 账号和付款方式。模板使用付费 Starter 主机和 1 GB 持久磁盘，保存文章和账号。创建前核对[最新费用](https://render.com/pricing)。平台自带 HTTPS 网址，可以先不用买域名。
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AndrewZuo01/OpenChatHub)
+
+1. 点击上方 **Deploy to Render**，登录或注册 Render，按提示连接 GitHub。若没进入建站表单，在 [Render 控制台](https://dashboard.render.com) 点 **New → Blueprint**，选择公开仓库，粘贴 `https://github.com/AndrewZuo01/OpenChatHub`，分支选 **main**，配置文件选 **render.yaml**。如果只能选自己的仓库，先在 GitHub 本页右上角点 **Fork → Create fork**，再回 Render 选自己的副本。
+2. 给 Blueprint 起名，例如 my-prompts。**CREATOR** 填读者看到的名字，**ADMIN_PASSWORD** 填自己设置的独立站长密码，保存到密码管理器。其他选项保持默认。核对收费后点击 **Deploy Blueprint** 或 **Apply**。
+3. 等状态变成 **Live**，点击服务名，再点顶部以 **.onrender.com** 结尾的网址。这就是能发给朋友的公网地址，先收藏。网站左下角可切换简体中文，手机先展开左上角菜单。点「创作者登录」，输入第二步的密码。
+4. **先发一篇试试。** 点击「写 Prompt」，填标题、粘贴一条提问。已有记录时，可将 ChatGPT 或 Claude 的官方导出 ZIP、Gemini Takeout 活动文件，或[扩展导出的 JSON](#export-an-open-chat)直接拖进首页方框。多篇时点选一篇，删掉隐私信息，选择免费公开，点击发布。点「分享 → 复制链接」，在浏览器无痕窗口打开，确认读者能看到。免费发布不用配置支付。正式收款前还需支付沙箱验证。
+5. **选做，绑定自己的域名。** 没有域名可以跳过，或先向域名商购买并确认续费价。假设你拥有 example.com，建议用还没被占用的 learn.example.com。在 Render 服务页点 **Settings → Custom Domains → Add Custom Domain**，输入自己的子域名，不带 https://。
+6. 登录域名商，找到「DNS 管理 → 添加记录」。类型选 **CNAME**，名称填 **learn**，目标填 Render 提示的主机名，例如 your-site.onrender.com，不带 https:// 和路径，TTL 选自动。保存。已有网站或邮箱记录请保留，若名称冲突就换个子域名。
+7. 回到 Render 点击 **Verify**，等域名验证和 HTTPS 证书都完成。再到 **Environment → Add Environment Variable**，名称填 **SITE_URL**，值填新网址，例如 `https://learn.example.com`，末尾不要加斜杠。保存并重新部署。以后从新网址登录，重新复制分享链接并用手机验证。
+8. **常见问题。** 新地址打不开时，删除 SITE_URL 并重新部署，先用原网址。域名验证未通过时核对记录，等待 DNS 生效。直接使用根域名请看[官方说明](https://render.com/docs/custom-domains)。忘记密码可在 Environment 修改 ADMIN_PASSWORD 后重新部署。更新时保留磁盘，删除服务前导出重要对话。付费资源保留期间仍可能计费。
 
 ### 快速部署
 

@@ -8,19 +8,41 @@ const assert = require("node:assert/strict");
     p.on("pageerror", (e) => console.log(e.message));
     await p.goto("http://localhost:3179");
     await p.waitForSelector("h1");
+    assert.match(await p.locator("h1").innerText(), /product brief/);
+    for (const [code, phrase] of [
+      ["zh-CN", "产品需求"],
+      ["fr", "fiche produit"],
+      ["es", "plan de producto"],
+      ["en-US", "product brief"],
+    ]) {
+      await p.locator(".language select").selectOption(code);
+      await p.waitForFunction(
+        (t) => document.querySelector("h1")?.innerText.includes(t),
+        phrase,
+      );
+      await p.reload();
+      await p.waitForFunction(
+        (t) => document.querySelector("h1")?.innerText.includes(t),
+        phrase,
+      );
+      assert.equal(await p.locator("html").getAttribute("lang"), code);
+      const feed = await (
+        await p.request.get("http://localhost:3179/feed?lang=" + code)
+      ).json();
+      assert.equal(feed.language, code);
+      assert(feed.items.some((x) => x.title.includes(phrase)));
+    }
     await p.screenshot({ path: "/tmp/hub-review.png" });
-    await p.getByText("仅看提问").click();
+    await p.getByText("Prompts only").click();
     assert.equal(await p.locator(".ai").count(), 0);
-    await p.getByText("导入", { exact: true }).click();
-    await p
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "MyActivity.html",
-        mimeType: "text/html",
-        buffer: Buffer.from(
-          '<div class="outer-cell">Gemini Apps<div class="content-cell">Prompted hello world<br>time</div></div>',
-        ),
-      });
+    await p.getByText("Import", { exact: true }).click();
+    await p.locator("input[type=file]").setInputFiles({
+      name: "MyActivity.html",
+      mimeType: "text/html",
+      buffer: Buffer.from(
+        '<div class="outer-cell">Gemini Apps<div class="content-cell">Prompted hello world<br>time</div></div>',
+      ),
+    });
     await p
       .getByText(/hello world/)
       .first()

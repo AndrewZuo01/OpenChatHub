@@ -1,4 +1,8 @@
 "use client";
+import { turns } from "../lib/turns.mjs";
+import { Languages } from "lucide-react";
+import { translator, languages } from "../lib/i18n.mjs";
+
 import { useState, useEffect, useRef } from "react";
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
@@ -35,9 +39,9 @@ const fresh = () => ({
   source: "ChatGPT",
   mode: "free",
   price: 300,
-  tag: "提示词",
+  tag: "Prompt",
 });
-const tabs = ["全部对话", "我的收藏", "已解锁"];
+
 function Mark({ s }) {
   const I = s === "Claude" ? Sun : s === "Gemini" ? Sparkles : Flower;
   return (
@@ -51,14 +55,31 @@ async function api(action, args = {}) {
     await fetch("/api", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, ...args }),
+      body: JSON.stringify({
+        action,
+        locale: localStorage.getItem("locale"),
+        ...args,
+      }),
     })
   ).json();
   if (data.error) throw Error(data.error);
   return data;
 }
-const usd = (c) => "$" + Number(c / 100).toFixed(2);
+
 export default function Hub() {
+  const [locale, setLocale] = useState("en-US");
+  const tr = translator(locale);
+  const tabs = [tr("All chats"), tr("Bookmarks"), tr("Unlocked")];
+  const usd = (c) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "USD",
+    }).format(c / 100);
+  function language(code) {
+    localStorage.setItem("locale", code);
+    document.documentElement.lang = code;
+    setLocale(code);
+  }
   let [site, S] = useState({ posts: [] }),
     [id, I] = useState(""),
     [q, Q] = useState(""),
@@ -84,7 +105,7 @@ export default function Hub() {
     try {
       await fn();
     } catch (e) {
-      toast(e.message);
+      toast(tr(e.message));
     } finally {
       W(false);
     }
@@ -103,19 +124,29 @@ export default function Hub() {
     L(true);
     let wanted = key || params.get("post");
     if (wanted && !s.posts.some((x) => x.id === wanted))
-      toast("此对话已下架或不可用");
+      toast(tr("This chat is unavailable."));
     let next = s.posts.find((x) => x.id === wanted) || s.posts[0];
     if (params.has("check"))
-      toast(next?.locked ? "尚未确认付款，请稍后刷新" : "已更新访问权限");
+      toast(
+        next?.locked
+          ? tr("Payment pending. Refresh in a moment.")
+          : tr("Access updated"),
+      );
     choose(next?.id || "");
   }
   useEffect(() => {
     task(() => refresh());
+    language(
+      Object.hasOwn(languages, localStorage.getItem("locale"))
+        ? localStorage.getItem("locale")
+        : "en-US",
+    );
     F(JSON.parse(localStorage.getItem("stars") || "[]"));
   }, []);
-  let p = site.posts.find((x) => x.id === id),
+  const localized = site.posts;
+  let p = localized.find((x) => x.id === id),
     saved = stars.includes(id);
-  let rows = site.posts.filter(
+  let rows = localized.filter(
     (x) =>
       (!tab ||
         (tab === 1 ? stars.includes(x.id) : x.mode !== "free" && !x.locked)) &&
@@ -128,12 +159,12 @@ export default function Hub() {
     let a = saved ? stars.filter((v) => v !== id) : [...stars, id];
     F(a);
     localStorage.setItem("stars", JSON.stringify(a));
-    toast(saved ? "已移出收藏" : "已收藏到此浏览器");
+    toast(saved ? tr("Bookmark removed") : tr("Saved in this browser"));
   }
   function copy(t) {
     task(async () => {
       await navigator.clipboard.writeText(t);
-      toast("已复制");
+      toast(tr("Copied"));
     });
   }
   function download(kind, obj = p) {
@@ -155,6 +186,16 @@ export default function Hub() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  const blocks = turns(draft.messages);
+  const free =
+    draft.mode === "free"
+      ? blocks.length
+      : Math.min(draft.preview || 0, Math.max(0, blocks.length - 1));
+  function move(index, delta) {
+    const next = blocks.slice();
+    next.splice(index + delta, 0, next.splice(index, 1)[0]);
+    edit({ messages: next.flat(), preview: 0 });
+  }
   function edit(o) {
     E({ ...draft, ...o });
   }
@@ -168,15 +209,21 @@ export default function Hub() {
     task(async () => {
       await api(modal, form);
       await refresh();
-      D(modal === "owner" && draft.title ? "编辑" : "");
+      D(modal === "owner" && draft.title ? "edit" : "");
     });
   }
   function read(files) {
     task(async () => {
       let items = [];
       for (let f of files) items.push(...(await importFile(f)));
+      if (items.length === 1) {
+        B([]);
+        E({ ...fresh(), ...items[0] });
+        D("edit");
+        return;
+      }
       B(items);
-      D("选择对话");
+      D("Choose a chat");
     });
   }
   let monthly = p?.mode === "monthly";
@@ -189,7 +236,11 @@ export default function Hub() {
             <Layers size={19} />
           </span>
           OpenChatHub
-          <button className="end" aria-label="折叠" onClick={() => M(!menu)}>
+          <button
+            className="end"
+            aria-label={tr("Collapse sidebar")}
+            onClick={() => M(!menu)}
+          >
             <PanelLeft />
           </button>
         </div>
@@ -198,14 +249,15 @@ export default function Hub() {
             className="dark grow"
             onClick={() => {
               E(fresh());
-              open("编辑");
+              open("edit");
             }}
           >
-            <SquarePen />写 Prompt
+            <SquarePen />
+            {tr("New prompt")}
           </button>
-          <button className="border" onClick={() => open("导入对话")}>
+          <button className="border" onClick={() => open("Import chats")}>
             <Upload />
-            导入
+            {tr("Import")}
           </button>
         </div>
         <label className="row search">
@@ -213,7 +265,7 @@ export default function Hub() {
           <input
             value={q}
             onChange={(e) => Q(e.target.value)}
-            placeholder="搜索标题、标签或模型"
+            placeholder={tr("Search titles, tags, models")}
           />
         </label>
         {tabs.map((t, j) => {
@@ -240,7 +292,7 @@ export default function Hub() {
           );
         })}
         <div className="rule" />
-        <small className="label">对话列表</small>
+        <small className="label">{tr("Conversations")}</small>
         <div className="list">
           {rows.map((x) => (
             <button
@@ -253,29 +305,50 @@ export default function Hub() {
               {x.locked && <LockKeyhole className="end" size={14} />}
             </button>
           ))}
-          {loaded && !rows.length && <small>暂无匹配的对话</small>}
+          {loaded && !rows.length && <small>{tr("No matching chats")}</small>}
         </div>
-        <button className="profile" onClick={() => open("订阅作者")}>
+        <label className="language">
+          <Languages size={17} />
+          <select
+            aria-label={tr("Language")}
+            value={locale}
+            onChange={(e) => {
+              language(e.target.value);
+              task(() => refresh(id));
+            }}
+          >
+            {Object.entries(languages).map(([code, name]) => (
+              <option value={code} key={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="profile" onClick={() => open("Follow this creator")}>
           <b className="avatar">{site.author?.slice(0, 1)}</b>
           <div>
             {site.author}
-            <small>{site.subscribed ? "已订阅会员" : "创作者主页"}</small>
+            <small>
+              {site.subscribed ? tr("Active member") : tr("Creator profile")}
+            </small>
           </div>
           <ChevronRight className="end" />
         </button>
         <button
           className="nav"
-          onClick={() => open(site.name ? "我的账号" : "login")}
+          onClick={() => open(site.name ? "My account" : "login")}
         >
           <UserRound />
-          {site.owner ? "创作者账号" : site.name || "登录 / 注册"}
+          {site.owner
+            ? tr("Creator account")
+            : site.name || tr("Sign in or sign up")}
         </button>
       </aside>
       <main>
         <header className="row">
           <button
             className="expand"
-            aria-label="显示目录"
+            aria-label={tr("Open sidebar")}
             onClick={() => M(!menu)}
           >
             <PanelLeft />
@@ -285,18 +358,21 @@ export default function Hub() {
               <Mark s={p.source} />
               <strong>{p.source}</strong>
               <span className="muted cap"> /　{p.tag}</span>
-              <button className="end" title="收藏" onClick={save}>
+              <button className="end" title={tr("Bookmark")} onClick={save}>
                 <Bookmark fill={saved ? "currentColor" : "none"} />
               </button>
               {!p.locked && (
-                <button title="导出" onClick={() => open("导出对话")}>
+                <button
+                  title={tr("Export")}
+                  onClick={() => open("Export chat")}
+                >
                   <Download />
-                  <span className="cap">导出</span>
+                  <span className="cap">{tr("Export")}</span>
                 </button>
               )}
-              <button className="border" onClick={() => open("分享对话")}>
+              <button className="border" onClick={() => open("Share chat")}>
                 <Share2 />
-                分享
+                {tr("Share")}
               </button>
             </>
           )}
@@ -307,25 +383,29 @@ export default function Hub() {
               <>
                 <div className="eyebrow">
                   {p.mode === "free"
-                    ? "免费阅读"
+                    ? tr("Free")
                     : monthly
-                      ? "订阅专享"
-                      : "单篇买断"}
-                  　·　{p.count} 轮对话
+                      ? tr("Members only")
+                      : tr("One-time purchase")}
+                  {" · "}
+                  {tr("Prompts")} {p.count}
                 </div>
                 <h1>{p.title}</h1>
                 <div className="row by">
-                  <button onClick={() => open("订阅作者")}>
+                  <button onClick={() => open("Follow this creator")}>
                     <b className="avatar">{site.author[0]}</b>
                     {site.author}
                   </button>
-                  <button className="follow" onClick={() => open("订阅作者")}>
+                  <button
+                    className="follow"
+                    onClick={() => open("Follow this creator")}
+                  >
                     <Plus />
-                    {site.subscribed ? "订阅设置" : "订阅"}
+                    {site.subscribed ? tr("Membership") : tr("Subscribe")}
                   </button>
                   {!p.locked && (
                     <div className="row end switch">
-                      {["完整对话", "仅看提问"].map((t, i) => (
+                      {[tr("Full chat"), tr("Prompts only")].map((t, i) => (
                         <button
                           key={t}
                           className={only === !!i ? "on" : ""}
@@ -337,60 +417,140 @@ export default function Hub() {
                     </div>
                   )}
                 </div>
-                {p.locked ? (
+                {p.locked && p.messages.length > 0 && (
+                  <b>{tr("Free preview")}</b>
+                )}
+                {p.messages.map((m, k) =>
+                  m.role === "user" ? (
+                    <div key={k} className="user">
+                      <div>{m.text}</div>
+                      <button
+                        title={tr("Copy prompt")}
+                        onClick={() => copy(m.text)}
+                      >
+                        <Copy />
+                      </button>
+                    </div>
+                  ) : only ? null : (
+                    <div key={k} className="ai">
+                      <div className="row">
+                        <Mark s={p.source} />
+                        <strong>{p.source}</strong>
+                      </div>
+                      <Markdown
+                        remarkPlugins={[gfm]}
+                        components={{
+                          img: ({ alt }) => <span>{alt || tr("Image")}</span>,
+                        }}
+                      >
+                        {m.text}
+                      </Markdown>
+                      <button
+                        title={tr("Copy response")}
+                        onClick={() => copy(m.text)}
+                      >
+                        <Copy />
+                      </button>
+                    </div>
+                  ),
+                )}
+                {p.locked && (
                   <section>
                     <LockKeyhole />
-                    <h2>{monthly ? "订阅解锁会员对话" : "解锁这篇对话"}</h2>
+                    <h2>
+                      {monthly
+                        ? tr("Subscribe to read this chat")
+                        : tr("Unlock this chat")}
+                    </h2>
                     <p>
                       {monthly
-                        ? "按月续费，可阅读本站所有订阅专享内容。"
-                        : "一次付费，使用同一账号持续访问本篇内容。"}
+                        ? tr(
+                            "Your monthly subscription includes all members-only chats.",
+                          )
+                        : tr(
+                            "Pay once and keep access to this chat with your account.",
+                          )}
                     </p>
-                    <button className="dark" onClick={() => open("支付方式")}>
+                    <button
+                      className="dark"
+                      onClick={() => open("Payment options")}
+                    >
                       {monthly
-                        ? "订阅 " + usd(site.price) + " / 月"
-                        : "买断 " + usd(p.price)}
+                        ? tr("Subscribe \u00b7 ") +
+                          usd(site.price) +
+                          tr("/month")
+                        : tr("Buy \u00b7 ") + usd(p.price)}
                       <ArrowUpRight />
                     </button>
                   </section>
-                ) : (
-                  p.messages.map((m, k) =>
-                    m.role === "user" ? (
-                      <div key={k} className="user">
-                        <div>{m.text}</div>
-                        <button title="复制提问" onClick={() => copy(m.text)}>
-                          <Copy />
-                        </button>
-                      </div>
-                    ) : only ? null : (
-                      <div key={k} className="ai">
-                        <div className="row">
-                          <Mark s={p.source} />
-                          <strong>{p.source}</strong>
-                        </div>
-                        <Markdown
-                          remarkPlugins={[gfm]}
-                          components={{
-                            img: ({ alt }) => <span>{alt || "图片"}</span>,
-                          }}
-                        >
-                          {m.text}
-                        </Markdown>
-                        <button title="复制回答" onClick={() => copy(m.text)}>
-                          <Copy />
-                        </button>
-                      </div>
-                    ),
-                  )
                 )}
                 {site.owner && id.length === 36 && (
-                  <button onClick={() => open("确认下架")}>下架这篇对话</button>
+                  <button onClick={() => open("Unpublish")}>
+                    {tr("Unpublish this chat")}
+                  </button>
                 )}
               </>
             ) : loaded ? (
-              <h2>写下你的第一条 Prompt</h2>
+              <section className="welcome">
+                <div className="eyebrow">OpenChatHub</div>
+                <h1>
+                  {tr(
+                    site.owner
+                      ? "Publish your first chat"
+                      : "Welcome to your new site",
+                  )}
+                </h1>
+                <p>
+                  {tr(
+                    site.owner
+                      ? "Drop an export here or paste a prompt. Review every message before publishing."
+                      : "No public chats yet. Site owners can sign in with the creator password chosen during setup.",
+                  )}
+                </p>
+                {site.owner ? (
+                  <>
+                    <label
+                      className="file"
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        read(e.dataTransfer.files);
+                      }}
+                    >
+                      <Upload />
+                      {tr("Choose files or drop them here")}
+                      <input
+                        hidden
+                        type="file"
+                        multiple
+                        accept=".zip,.html,.json"
+                        onChange={(e) => read(e.target.files)}
+                      />
+                    </label>
+                    <small>ChatGPT · Claude · Gemini</small>
+                    <button
+                      className="dark"
+                      onClick={() => {
+                        E(fresh());
+                        open("edit");
+                      }}
+                    >
+                      <SquarePen />
+                      {tr("New prompt")}
+                    </button>
+                    <button onClick={() => open("Import chats")}>
+                      {tr("Import chats")}
+                    </button>
+                  </>
+                ) : (
+                  <button className="dark" onClick={() => open("owner")}>
+                    {tr("Creator sign-in")}
+                    <ArrowUpRight />
+                  </button>
+                )}
+              </section>
             ) : (
-              <p>正在读取对话…</p>
+              <p>{tr("Loading chats\u2026")}</p>
             )}
           </article>
         </div>
@@ -408,11 +568,11 @@ export default function Hub() {
                 }
               >
                 <Copy />
-                复制全部提问
+                {tr("Copy all prompts")}
               </button>
               <button
                 className="end"
-                title="跳至末尾"
+                title={tr("Jump to end")}
                 onClick={() =>
                   scroll.current.scrollTo({
                     top: scroll.current.scrollHeight,
@@ -428,13 +588,13 @@ export default function Hub() {
                   E({
                     ...fresh(),
                     ...p,
-                    title: p.title + " · 副本",
+                    title: p.title + tr(" \u00b7 Copy"),
                     mode: "free",
                   });
-                  open("编辑");
+                  open("edit");
                 }}
               >
-                改写试试 <SquarePen />
+                {tr("Remix")} <SquarePen />
               </button>
             </div>
           </footer>
@@ -451,54 +611,67 @@ export default function Hub() {
             <div className="row">
               <h2>
                 {{
-                  login: "读者登录",
-                  register: "注册读者账号",
-                  owner: "创作者登录",
-                  编辑: "编辑 Prompt",
-                }[modal] || modal}
+                  login: tr("Sign in"),
+                  register: tr("Create a reader account"),
+                  owner: tr("Creator sign-in"),
+                  edit: tr("Edit prompt"),
+                }[modal] || tr(modal)}
               </h2>
-              <button aria-label="关闭" className="end" onClick={() => D("")}>
+              <button
+                aria-label={tr("Close")}
+                className="end"
+                onClick={() => D("")}
+              >
                 <X />
               </button>
             </div>
             {["login", "register", "owner"].includes(modal) && (
               <form key={modal} onSubmit={auth}>
                 {modal !== "owner" && (
-                  <input name="username" placeholder="用户名" required />
+                  <input
+                    name="username"
+                    placeholder={tr("Username")}
+                    required
+                  />
                 )}
                 <input
                   type="password"
                   name="password"
                   placeholder={
-                    modal === "owner" ? "站长密码" : "密码，至少 10 位"
+                    modal === "owner"
+                      ? tr("Creator password")
+                      : tr("Password (10+ characters)")
                   }
                   required
                 />
                 <button disabled={busy} className="dark">
-                  {modal === "register" ? "注册" : "登录"}
+                  {modal === "register" ? tr("Sign up") : tr("Sign in#67")}
                 </button>
                 <div className="row">
                   {modal === "login" ? (
                     <>
                       <button type="button" onClick={() => D("register")}>
-                        注册账号
+                        {tr("Create account")}
                       </button>
                       <button type="button" onClick={() => D("owner")}>
-                        创作者登录
+                        {tr("Creator sign-in")}
                       </button>
                     </>
                   ) : (
                     <button type="button" onClick={() => D("login")}>
-                      返回读者登录
+                      {tr("Back to sign-in")}
                     </button>
                   )}
                 </div>
               </form>
             )}
-            {modal === "我的账号" && (
+            {modal === "My account" && (
               <>
                 <p>
-                  {site.name} · {site.subscribed ? "会员有效" : "已登录"}
+                  {site.name} ·{" "}
+                  {site.subscribed
+                    ? tr("Active subscription")
+                    : tr("Signed in")}
                 </p>
                 <button
                   onClick={() =>
@@ -509,13 +682,17 @@ export default function Hub() {
                     })
                   }
                 >
-                  退出登录
+                  {tr("Sign out")}
                 </button>
               </>
             )}
-            {modal === "确认下架" && (
+            {modal === "Unpublish" && (
               <>
-                <p>从公开列表和订阅源移除，保留已买断读者的访问权限。</p>
+                <p>
+                  {tr(
+                    "Remove this chat from listings and feeds. Buyers keep access.",
+                  )}
+                </p>
                 <button
                   onClick={() =>
                     task(async () => {
@@ -525,14 +702,16 @@ export default function Hub() {
                     })
                   }
                 >
-                  确认下架
+                  {tr("Unpublish")}
                 </button>
               </>
             )}
-            {modal === "导入对话" && (
+            {modal === "Import chats" && (
               <>
                 <p>
-                  文件在浏览器中解析，发布前请检查隐私信息。仅提取文字，不含附件。
+                  {tr(
+                    "Files stay in your browser until you publish. Only text is imported. Review it for private details.",
+                  )}
                 </p>
                 {sources.map((s, k) => (
                   <div className="row line" key={s}>
@@ -541,15 +720,30 @@ export default function Hub() {
                     <small>
                       {
                         [
-                          "导出 ZIP / conversations.json 当前分支",
-                          "导出 ZIP / conversations.json",
-                          "Takeout 活动 JSON、HTML 或 AI Studio JSON",
+                          tr("ZIP or conversations.json \u00b7 active branch"),
+                          tr("ZIP or conversations.json"),
+                          tr(
+                            "Takeout activity (JSON or HTML) or AI Studio JSON",
+                          ),
                         ][k]
                       }
                     </small>
                   </div>
                 ))}
-                <p>也可选本站 JSON。Gemini 活动记录按条读取，可能只有提问。</p>
+                <p>
+                  {tr(
+                    "OpenChatHub JSON also works. Gemini activity may contain only individual prompts.",
+                  )}
+                </p>
+                <a className="helper" download href="/OpenChatHub.zip">
+                  <Download size={16} />
+                  {tr("Get browser extension")}
+                </a>
+                <small>
+                  {tr(
+                    "Unzip and load the folder in Chrome or Edge extensions (Developer mode). Click the extension and select a chat. Drop its JSON here.",
+                  )}
+                </small>
                 <label
                   className="file"
                   onDragOver={(e) => e.preventDefault()}
@@ -559,7 +753,7 @@ export default function Hub() {
                   }}
                 >
                   <Upload />
-                  选择文件或拖放至此
+                  {tr("Choose files or drop them here")}
                   <input
                     hidden
                     type="file"
@@ -570,28 +764,30 @@ export default function Hub() {
                 </label>
               </>
             )}
-            {modal === "选择对话" && (
+            {modal === "Choose a chat" && (
               <>
-                <p>共 {batch.length} 篇，选择一篇预览和编辑</p>
+                <p>
+                  {batch.length} · {tr("Choose a chat to preview and edit")}
+                </p>
                 {batch.map((v, i) => (
                   <button
                     className="line"
                     key={i}
                     onClick={() => {
                       E({ ...fresh(), ...v });
-                      D("编辑");
+                      D("edit");
                     }}
                   >
                     <Mark s={v.source} />
-                    {v.title} · {v.messages.length} 条
+                    {v.title} · {v.messages.length}
                   </button>
                 ))}
               </>
             )}
-            {modal === "编辑" && (
+            {modal === "edit" && (
               <>
                 <input
-                  placeholder="对话标题（公开可见）"
+                  placeholder={tr("Chat title (public)")}
                   value={draft.title}
                   onChange={(e) => edit({ title: e.target.value })}
                 />
@@ -606,39 +802,124 @@ export default function Hub() {
                   </select>
                   <input
                     value={draft.tag}
-                    placeholder="分类"
+                    placeholder={tr("Category")}
                     onChange={(e) => edit({ tag: e.target.value })}
                   />
                 </div>
-                {draft.messages.map((m, i) => (
-                  <div key={i}>
-                    <div className="row">
-                      <small>{m.role === "user" ? "提问" : draft.source}</small>
-                      <button
-                        title="删除消息"
-                        className="end"
-                        onClick={() =>
+                <div className="pricing">
+                  <strong>{tr("Access")}</strong>
+                  <div className="row">
+                    <select
+                      value={draft.mode}
+                      onChange={(e) =>
+                        edit({ mode: e.target.value, preview: 0 })
+                      }
+                    >
+                      <option value="free">{tr("Free and public")}</option>
+                      <option value="monthly">
+                        {tr("Members only")} · {usd(site.price)}
+                        {tr("/month#45")}
+                      </option>
+                      <option value="once">
+                        {tr("One-time price \u00b7 USD")}
+                      </option>
+                    </select>
+                    {draft.mode === "once" && (
+                      <input
+                        type="number"
+                        min=".5"
+                        step=".01"
+                        value={draft.price / 100}
+                        onChange={(e) =>
+                          edit({ price: Math.round(e.target.value * 100) })
+                        }
+                      />
+                    )}
+                  </div>
+                  <small>
+                    {tr("Prompts visible to everyone")} · {free} /{" "}
+                    {blocks.length}
+                  </small>
+                </div>
+                {draft.messages.map((m, i) => {
+                  const idx = blocks.findIndex((block) => block.includes(m));
+                  const locked = idx >= free;
+                  return (
+                    <div key={i} className={locked ? "premium" : ""}>
+                      {m.role === "user" && (
+                        <div className="row tools">
+                          <strong>
+                            {idx + 1} · {tr(locked ? "Locked" : "Free")}
+                          </strong>
+                          <button
+                            className="end"
+                            title={tr("Move up")}
+                            disabled={!idx}
+                            onClick={() => move(idx, -1)}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            title={tr("Move down")}
+                            disabled={idx === blocks.length - 1}
+                            onClick={() => move(idx, 1)}
+                          >
+                            ↓
+                          </button>
+                          <button
+                            onClick={() =>
+                              edit(
+                                locked && idx === free
+                                  ? { mode: "free", preview: 0 }
+                                  : {
+                                      mode:
+                                        draft.mode === "free"
+                                          ? "monthly"
+                                          : draft.mode,
+                                      preview: idx,
+                                    },
+                              )
+                            }
+                          >
+                            {locked && idx === free
+                              ? tr("Unlock all")
+                              : tr("Lock from here")}
+                          </button>
+                        </div>
+                      )}
+                      <div className="row">
+                        <small>
+                          {m.role === "user" ? tr("Prompt#83") : draft.source}
+                        </small>
+                        <button
+                          title={tr("Delete message")}
+                          className="end"
+                          onClick={() =>
+                            edit({
+                              preview: 0,
+                              messages: draft.messages.filter(
+                                (_, j) => j !== i,
+                              ),
+                            })
+                          }
+                        >
+                          <Trash2 />
+                        </button>
+                      </div>
+                      <textarea
+                        rows={4}
+                        value={m.text}
+                        onChange={(e) =>
                           edit({
-                            messages: draft.messages.filter((_, j) => j !== i),
+                            messages: draft.messages.map((x, j) =>
+                              i === j ? { ...m, text: e.target.value } : x,
+                            ),
                           })
                         }
-                      >
-                        <Trash2 />
-                      </button>
+                      />
                     </div>
-                    <textarea
-                      rows={4}
-                      value={m.text}
-                      onChange={(e) =>
-                        edit({
-                          messages: draft.messages.map((x, j) =>
-                            i === j ? { ...m, text: e.target.value } : x,
-                          ),
-                        })
-                      }
-                    />
-                  </div>
-                ))}
+                  );
+                })}
                 <div className="row">
                   {["user", "assistant"].map((r, i) => (
                     <button
@@ -650,42 +931,24 @@ export default function Hub() {
                       }
                     >
                       <Plus />
-                      {i ? "回答" : "提问"}
+                      {i ? tr("Response") : tr("Prompt#83")}
                     </button>
                   ))}
                   {batch.length > 0 && (
-                    <button onClick={() => D("选择对话")}>返回列表</button>
+                    <button onClick={() => D("Choose a chat")}>
+                      {tr("Back to list")}
+                    </button>
                   )}
                 </div>
-                <div className="row">
-                  <select
-                    value={draft.mode}
-                    onChange={(e) => edit({ mode: e.target.value })}
-                  >
-                    <option value="free">免费公开</option>
-                    <option value="monthly">
-                      订阅专享 · {usd(site.price)}/月
-                    </option>
-                    <option value="once">单篇买断 · USD</option>
-                  </select>
-                  {draft.mode === "once" && (
-                    <input
-                      type="number"
-                      min=".5"
-                      step=".01"
-                      value={draft.price / 100}
-                      onChange={(e) =>
-                        edit({ price: Math.round(e.target.value * 100) })
-                      }
-                    />
-                  )}
-                </div>
+
                 <p>
-                  发布后标题、分类会公开。请删除个人信息，仅分享有权发布的内容。
+                  {tr(
+                    "Titles and categories are public. Remove personal details and share only content you have permission to publish.",
+                  )}
                 </p>
                 <div className="row">
                   <button onClick={() => download("json", draft)}>
-                    导出 JSON
+                    {tr("Export JSON")}
                   </button>
                   <button onClick={() => download("md", draft)}>
                     Markdown
@@ -705,76 +968,87 @@ export default function Hub() {
                         : D("owner")
                     }
                   >
-                    {site.owner ? "确认发布" : "站长登录发布"}
+                    {site.owner ? tr("Publish") : tr("Sign in to publish")}
                   </button>
                 </div>
               </>
             )}
-            {modal === "导出对话" && (
+            {modal === "Export chat" && (
               <>
-                <p>{only ? "仅导出用户提问" : "导出完整对话文本"}</p>
+                <p>
+                  {only
+                    ? tr("Export prompts only")
+                    : tr("Export the full conversation")}
+                </p>
                 {["json", "md"].map((k) => (
                   <button className="line" key={k} onClick={() => download(k)}>
                     <Download />
                     {k === "md"
-                      ? "Markdown · 阅读和笔记"
-                      : "OpenChatHub JSON · 可重新导入"}
+                      ? tr("Markdown for notes")
+                      : tr("OpenChatHub JSON for reimport")}
                   </button>
                 ))}
               </>
             )}
-            {modal === "分享对话" && (
+            {modal === "Share chat" && (
               <>
                 <p>{p.title}</p>
                 <input readOnly value={location.href} />
                 <button className="dark" onClick={() => copy(location.href)}>
-                  复制链接
+                  {tr("Copy link")}
                 </button>
               </>
             )}
-            {modal === "订阅作者" && (
+            {modal === "Follow this creator" && (
               <>
                 <h3>{site.author}</h3>
                 <p>
-                  使用 JSON Feed
-                  阅读器免费关注新发布的内容。付费作品仅显示标题。
+                  {tr(
+                    "Follow new posts for free in a JSON Feed reader. Paid posts show titles only.",
+                  )}
                 </p>
                 <button
                   className="line"
-                  onClick={() => copy(location.origin + "/feed")}
+                  onClick={() => copy(location.origin + "/feed?lang=" + locale)}
                 >
                   <Rss />
-                  复制订阅源
+                  {tr("Copy feed URL")}
                 </button>
                 <p>
-                  会员每月 {usd(site.price)}
-                  ，包含所有订阅专享作品，单篇买断另计。
+                  {usd(site.price)}
+                  {tr("/month#45")}
+                  {tr(
+                    "Includes all members-only chats. Individual purchases are separate.",
+                  )}
                 </p>
                 <button
                   className="dark"
                   disabled={site.subscribed || site.owner}
                   onClick={() => {
                     let v = site.posts.find((x) => x.mode === "monthly");
-                    if (!v) return toast("暂时没有订阅作品");
+                    if (!v) return toast(tr("No members-only posts yet"));
                     choose(v.id);
-                    D("支付方式");
+                    D("Payment options");
                   }}
                 >
-                  {site.subscribed ? "已订阅" : "订阅会员"}
+                  {site.subscribed ? tr("Subscribed") : tr("Become a member")}
                 </button>
               </>
             )}
-            {modal === "支付方式" && (
+            {modal === "Payment options" && (
               <>
                 <p>
                   {monthly
-                    ? usd(site.price) + " / 月 · 自动续费，可通过支付平台管理"
-                    : "买断本篇 · " + usd(p.price)}{" "}
-                  · {site.live ? "美元结算" : "测试环境"}
+                    ? usd(site.price) +
+                      tr(
+                        "/month \u00b7 Renews automatically. Manage through your payment provider.",
+                      )
+                    : tr("One-time purchase \u00b7 ") + usd(p.price)}{" "}
+                  · {site.live ? tr("Billed in USD") : tr("Test mode")}
                 </p>
                 {!site.name ? (
                   <button className="dark" onClick={() => D("login")}>
-                    登录后购买
+                    {tr("Sign in to buy")}
                   </button>
                 ) : (
                   <>
@@ -793,7 +1067,7 @@ export default function Hub() {
                       >
                         {i ? "PayPal" : "Stripe"}
                         <small className="end">
-                          {site[p.mode][v] ? "前往结算" : "站长尚未配置"}
+                          {site[p.mode][v] ? tr("Checkout") : tr("Unavailable")}
                         </small>
                       </button>
                     ))}
