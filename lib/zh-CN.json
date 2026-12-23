@@ -29,7 +29,7 @@
   "Export chat": "导出对话",
   "Share": "分享",
   "Share chat": "分享对话",
-  "Free": "免费阅读",
+  "Free": "免费",
   "Members only": "订阅专享",
   "One-time purchase": "单篇买断",
   "Prompts": "提问数",
@@ -124,5 +124,15 @@
   "Access denied.": "没有权限",
   "Request failed. Check the content or payment settings.": "请求未完成，请检查内容或支付服务配置",
   "Language": "语言",
-  "Paid content": "付费内容"
+  "Paid content": "付费内容",
+  "Get browser extension": "下载浏览器扩展",
+  "Unzip and load the folder in Chrome or Edge extensions (Developer mode). Click the extension and select a chat. Drop its JSON here.": "解压后，在 Chrome 或 Edge 的扩展管理页打开开发者模式，加载解压后的文件夹。点击扩展选择对话，再把 JSON 拖到这里。",
+  "Lock from here": "从此处锁定",
+  "Locked": "已锁定",
+  "Move up": "上移",
+  "Move down": "下移",
+  "Access": "阅读权限",
+  "Free preview": "免费试读",
+  "Prompts visible to everyone": "公开提问数",
+  "Unlock all": "全部免费"
 }

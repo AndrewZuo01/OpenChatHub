@@ -117,6 +117,13 @@ export async function POST(req) {
           messages: messages.map(({ text, role }) => ({ text, role })),
           mode,
           price: amount,
+          preview:
+            mode !== "free" &&
+            Number.isInteger(post.preview) &&
+            post.preview > 0 &&
+            post.preview < messages.filter((m) => m.role === "user").length
+              ? post.preview
+              : 0,
         }),
       );
       return reply({ id });

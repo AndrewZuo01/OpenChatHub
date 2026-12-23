@@ -562,3 +562,45 @@ aside > .row button {
     flex-basis: 100%;
   }
 }
+
+.helper,
+.pricing,
+.premium,
+.tools {
+  padding: 10px;
+  border-radius: 12px;
+  background: #edf7f2;
+  margin: 10px 0;
+  color: #115940;
+}
+.helper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.pricing select {
+  flex: 1;
+  background: white;
+}
+.premium,
+.premium .tools {
+  background: #fff6e7;
+  color: #784800;
+}
+.tools button {
+  background: white;
+  border: 1px solid #ddd;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.tools {
+  flex-wrap: wrap;
+}
+.dialog:has(.pricing) {
+  width: min(650px, 100%);
+}
+.dialog textarea {
+  background: white;
+  color: #222;
+}

@@ -1,4 +1,5 @@
 "use client";
+import { turns } from "../lib/turns.mjs";
 import { Languages } from "lucide-react";
 import { translator, languages } from "../lib/i18n.mjs";
 
@@ -185,6 +186,16 @@ export default function Hub() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  const blocks = turns(draft.messages);
+  const free =
+    draft.mode === "free"
+      ? blocks.length
+      : Math.min(draft.preview || 0, Math.max(0, blocks.length - 1));
+  function move(index, delta) {
+    const next = blocks.slice();
+    next.splice(index + delta, 0, next.splice(index, 1)[0]);
+    edit({ messages: next.flat(), preview: 0 });
+  }
   function edit(o) {
     E({ ...draft, ...o });
   }
@@ -205,6 +216,12 @@ export default function Hub() {
     task(async () => {
       let items = [];
       for (let f of files) items.push(...(await importFile(f)));
+      if (items.length === 1) {
+        B([]);
+        E({ ...fresh(), ...items[0] });
+        D("edit");
+        return;
+      }
       B(items);
       D("Choose a chat");
     });
@@ -400,7 +417,44 @@ export default function Hub() {
                     </div>
                   )}
                 </div>
-                {p.locked ? (
+                {p.locked && p.messages.length > 0 && (
+                  <b>{tr("Free preview")}</b>
+                )}
+                {p.messages.map((m, k) =>
+                  m.role === "user" ? (
+                    <div key={k} className="user">
+                      <div>{m.text}</div>
+                      <button
+                        title={tr("Copy prompt")}
+                        onClick={() => copy(m.text)}
+                      >
+                        <Copy />
+                      </button>
+                    </div>
+                  ) : only ? null : (
+                    <div key={k} className="ai">
+                      <div className="row">
+                        <Mark s={p.source} />
+                        <strong>{p.source}</strong>
+                      </div>
+                      <Markdown
+                        remarkPlugins={[gfm]}
+                        components={{
+                          img: ({ alt }) => <span>{alt || tr("Image")}</span>,
+                        }}
+                      >
+                        {m.text}
+                      </Markdown>
+                      <button
+                        title={tr("Copy response")}
+                        onClick={() => copy(m.text)}
+                      >
+                        <Copy />
+                      </button>
+                    </div>
+                  ),
+                )}
+                {p.locked && (
                   <section>
                     <LockKeyhole />
                     <h2>
@@ -429,41 +483,6 @@ export default function Hub() {
                       <ArrowUpRight />
                     </button>
                   </section>
-                ) : (
-                  p.messages.map((m, k) =>
-                    m.role === "user" ? (
-                      <div key={k} className="user">
-                        <div>{m.text}</div>
-                        <button
-                          title={tr("Copy prompt")}
-                          onClick={() => copy(m.text)}
-                        >
-                          <Copy />
-                        </button>
-                      </div>
-                    ) : only ? null : (
-                      <div key={k} className="ai">
-                        <div className="row">
-                          <Mark s={p.source} />
-                          <strong>{p.source}</strong>
-                        </div>
-                        <Markdown
-                          remarkPlugins={[gfm]}
-                          components={{
-                            img: ({ alt }) => <span>{alt || tr("Image")}</span>,
-                          }}
-                        >
-                          {m.text}
-                        </Markdown>
-                        <button
-                          title={tr("Copy response")}
-                          onClick={() => copy(m.text)}
-                        >
-                          <Copy />
-                        </button>
-                      </div>
-                    ),
-                  )
                 )}
                 {site.owner && id.length === 36 && (
                   <button onClick={() => open("Unpublish")}>
@@ -659,6 +678,15 @@ export default function Hub() {
                     "OpenChatHub JSON also works. Gemini activity may contain only individual prompts.",
                   )}
                 </p>
+                <a className="helper" download href="/OpenChatHub.zip">
+                  <Download size={16} />
+                  {tr("Get browser extension")}
+                </a>
+                <small>
+                  {tr(
+                    "Unzip and load the folder in Chrome or Edge extensions (Developer mode). Click the extension and select a chat. Drop its JSON here.",
+                  )}
+                </small>
                 <label
                   className="file"
                   onDragOver={(e) => e.preventDefault()}
@@ -721,37 +749,120 @@ export default function Hub() {
                     onChange={(e) => edit({ tag: e.target.value })}
                   />
                 </div>
-                {draft.messages.map((m, i) => (
-                  <div key={i}>
-                    <div className="row">
-                      <small>
-                        {m.role === "user" ? tr("Prompt#83") : draft.source}
-                      </small>
-                      <button
-                        title={tr("Delete message")}
-                        className="end"
-                        onClick={() =>
+                <div className="pricing">
+                  <strong>{tr("Access")}</strong>
+                  <div className="row">
+                    <select
+                      value={draft.mode}
+                      onChange={(e) =>
+                        edit({ mode: e.target.value, preview: 0 })
+                      }
+                    >
+                      <option value="free">{tr("Free and public")}</option>
+                      <option value="monthly">
+                        {tr("Members only")} · {usd(site.price)}
+                        {tr("/month#45")}
+                      </option>
+                      <option value="once">
+                        {tr("One-time price \u00b7 USD")}
+                      </option>
+                    </select>
+                    {draft.mode === "once" && (
+                      <input
+                        type="number"
+                        min=".5"
+                        step=".01"
+                        value={draft.price / 100}
+                        onChange={(e) =>
+                          edit({ price: Math.round(e.target.value * 100) })
+                        }
+                      />
+                    )}
+                  </div>
+                  <small>
+                    {tr("Prompts visible to everyone")} · {free} /{" "}
+                    {blocks.length}
+                  </small>
+                </div>
+                {draft.messages.map((m, i) => {
+                  const idx = blocks.findIndex((block) => block.includes(m));
+                  const locked = idx >= free;
+                  return (
+                    <div key={i} className={locked ? "premium" : ""}>
+                      {m.role === "user" && (
+                        <div className="row tools">
+                          <strong>
+                            {idx + 1} · {tr(locked ? "Locked" : "Free")}
+                          </strong>
+                          <button
+                            className="end"
+                            title={tr("Move up")}
+                            disabled={!idx}
+                            onClick={() => move(idx, -1)}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            title={tr("Move down")}
+                            disabled={idx === blocks.length - 1}
+                            onClick={() => move(idx, 1)}
+                          >
+                            ↓
+                          </button>
+                          <button
+                            onClick={() =>
+                              edit(
+                                locked && idx === free
+                                  ? { mode: "free", preview: 0 }
+                                  : {
+                                      mode:
+                                        draft.mode === "free"
+                                          ? "monthly"
+                                          : draft.mode,
+                                      preview: idx,
+                                    },
+                              )
+                            }
+                          >
+                            {locked && idx === free
+                              ? tr("Unlock all")
+                              : tr("Lock from here")}
+                          </button>
+                        </div>
+                      )}
+                      <div className="row">
+                        <small>
+                          {m.role === "user" ? tr("Prompt#83") : draft.source}
+                        </small>
+                        <button
+                          title={tr("Delete message")}
+                          className="end"
+                          onClick={() =>
+                            edit({
+                              preview: 0,
+                              messages: draft.messages.filter(
+                                (_, j) => j !== i,
+                              ),
+                            })
+                          }
+                        >
+                          <Trash2 />
+                        </button>
+                      </div>
+                      <textarea
+                        rows={4}
+                        value={m.text}
+                        onChange={(e) =>
                           edit({
-                            messages: draft.messages.filter((_, j) => j !== i),
+                            messages: draft.messages.map((x, j) =>
+                              i === j ? { ...m, text: e.target.value } : x,
+                            ),
                           })
                         }
-                      >
-                        <Trash2 />
-                      </button>
+                      />
                     </div>
-                    <textarea
-                      rows={4}
-                      value={m.text}
-                      onChange={(e) =>
-                        edit({
-                          messages: draft.messages.map((x, j) =>
-                            i === j ? { ...m, text: e.target.value } : x,
-                          ),
-                        })
-                      }
-                    />
-                  </div>
-                ))}
+                  );
+                })}
                 <div className="row">
                   {["user", "assistant"].map((r, i) => (
                     <button
@@ -772,32 +883,7 @@ export default function Hub() {
                     </button>
                   )}
                 </div>
-                <div className="row">
-                  <select
-                    value={draft.mode}
-                    onChange={(e) => edit({ mode: e.target.value })}
-                  >
-                    <option value="free">{tr("Free and public")}</option>
-                    <option value="monthly">
-                      {tr("Members only")} · {usd(site.price)}
-                      {tr("/month#45")}
-                    </option>
-                    <option value="once">
-                      {tr("One-time price \u00b7 USD")}
-                    </option>
-                  </select>
-                  {draft.mode === "once" && (
-                    <input
-                      type="number"
-                      min=".5"
-                      step=".01"
-                      value={draft.price / 100}
-                      onChange={(e) =>
-                        edit({ price: Math.round(e.target.value * 100) })
-                      }
-                    />
-                  )}
-                </div>
+
                 <p>
                   {tr(
                     "Titles and categories are public. Remove personal details and share only content you have permission to publish.",

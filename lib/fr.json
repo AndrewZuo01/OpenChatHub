@@ -124,5 +124,15 @@
   "Access denied.": "Accès refusé.",
   "Request failed. Check the content or payment settings.": "Échec de la demande. Vérifiez le contenu ou le paiement.",
   "Language": "Langue",
-  "Paid content": "Contenu payant"
+  "Paid content": "Contenu payant",
+  "Get browser extension": "Télécharger l’extension",
+  "Unzip and load the folder in Chrome or Edge extensions (Developer mode). Click the extension and select a chat. Drop its JSON here.": "Décompressez puis chargez le dossier dans Chrome ou Edge en mode développeur. Sélectionnez une discussion avec l’extension et déposez le JSON ici.",
+  "Lock from here": "Verrouiller dès ici",
+  "Locked": "Verrouillé",
+  "Move up": "Monter",
+  "Move down": "Descendre",
+  "Access": "Accès",
+  "Free preview": "Aperçu gratuit",
+  "Prompts visible to everyone": "Questions publiques",
+  "Unlock all": "Tout débloquer"
 }

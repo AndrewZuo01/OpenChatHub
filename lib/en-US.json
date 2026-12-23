@@ -124,5 +124,15 @@
   "Access denied.": "Access denied.",
   "Request failed. Check the content or payment settings.": "Request failed. Check the content or payment settings.",
   "Language": "Language",
-  "Paid content": "Paid content"
+  "Paid content": "Paid content",
+  "Get browser extension": "Get browser extension",
+  "Unzip and load the folder in Chrome or Edge extensions (Developer mode). Click the extension and select a chat. Drop its JSON here.": "Unzip and load the folder in Chrome or Edge extensions (Developer mode). Click the extension and select a chat. Drop its JSON here.",
+  "Lock from here": "Lock from here",
+  "Locked": "Locked",
+  "Move up": "Move up",
+  "Move down": "Move down",
+  "Access": "Access",
+  "Free preview": "Free preview",
+  "Prompts visible to everyone": "Prompts visible to everyone",
+  "Unlock all": "Unlock all"
 }
