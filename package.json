@@ -6,7 +6,8 @@
     "build": "next build --webpack",
     "start": "next start",
     "dev": "next dev --webpack",
-    "test": "node --test test/*.mjs"
+    "test": "node --test test/*.mjs",
+    "quickstart": "node quickstart.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.4",
